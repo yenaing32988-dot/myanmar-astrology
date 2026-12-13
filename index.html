@@ -194,7 +194,7 @@ dayPanel.innerHTML=`<h2>နေ့မဟာဘုတ်</h2><p>နေ့ည သ�
 <label>ရက်စွဲ<input id="dmDate" type="date"></label><label>အချိန်<input id="dmTime" type="time" step="1"></label>
 <label><input id="dmLive" type="checkbox" checked> ရောက်ဆဲအချိန် အလိုအလျောက်</label>
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="dmPrev">ရှေ့တစ်ရက်</button><button id="dmToday">ယနေ့</button><button id="dmNext">နောက်တစ်ရက်</button></div><p id="dmResult"></p><div id="dmRows"></div>
-<p>နေထွက်ချိန်တွင် နေ့သခင်ပြောင်းသည်။ နေထွက်ဝင်ချိန်သည် နက္ခတ္တဗေဒ ခန့်မှန်းချက်ဖြစ်သည်။ ကျန်ဂြိုဟ်ခြောက်လုံး၏ နေရာချနည်းကို မူရင်းပုံတွင် မဖော်ပြထားသဖြင့် မထည့်ထားပါ။</p>`;
+<p>နေထွက်ချိန်တွင် နေ့သခင်ပြောင်းသည်။ နေထွက်ဝင်ချိန်သည် နက္ခတ္တဗေဒ ခန့်မှန်းချက်ဖြစ်သည်။ ဂြိုဟ်ခုနစ်လုံးကို မူလမဟာဘုတ်စက်၏ အိမ်စဉ်အတိုင်း နံသင့်ဖြင့် ဖြည့်ထားသည်။ နေ့သခင်အိမ်ကို အဝါရောင်ပြထားသည်။</p>`;
 document.querySelector('main').insertBefore(dayPanel,release);
 function dmIntervals(rise,set,next){
  if(!(rise<set&&set<next))return [];
@@ -225,7 +225,7 @@ function dmRun(){
  const h=document.createElement('h3');h.textContent=(x.part<3?'နေ့':'ည')+' '+my(x.part%3+1)+' — '+x.house;e.append(h);
  const t=document.createElement('p');t.textContent='စချိန် '+fmt(x.start)+' | ဆုံးချိန် '+fmt(x.end);e.append(t);
  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;text-align:center';
- [null,3,null,1,5,2,4,0,6].forEach(i=>{const cell=document.createElement('div');if(i!==null){cell.style.cssText='border:1px solid #a52a2a;background:white;color:#173454;padding:8px 2px;min-height:48px;overflow-wrap:anywhere;'+(names[i]===x.house?'background:#ffe58a;font-weight:bold;':'');cell.textContent=names[i];if(names[i]===x.house){const p=document.createElement('small');p.style.display='block';p.textContent=ruler;cell.append(p);}}grid.append(cell);});e.append(grid);rows.append(e);});
+ [null,3,null,1,5,2,4,0,6].forEach(i=>{const cell=document.createElement('div');if(i!==null){cell.style.cssText='border:1px solid #a52a2a;background:white;color:#173454;padding:8px 2px;min-height:48px;overflow-wrap:anywhere;'+(names[i]===x.house?'background:#ffe58a;font-weight:bold;':'');cell.textContent=names[i];{const p=document.createElement('small');p.style.cssText='display:block;font-size:1.35em;font-weight:bold';const planet=mod(days.indexOf(ruler)+names.indexOf(x.house)-i);p.textContent=my(planet);p.title=days[planet];p.setAttribute('aria-label',days[planet]+' '+my(planet));cell.append(p);}}grid.append(cell);});e.append(grid);rows.append(e);});
 }
 const dmOldTab=tab;tab=function(i){dayPanel.hidden=true;dmOldTab(i);};
 const dmAge=newButtons[0].onclick;newButtons[0].onclick=function(){dayPanel.hidden=true;dmAge();};
