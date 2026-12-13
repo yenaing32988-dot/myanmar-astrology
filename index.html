@@ -257,4 +257,19 @@ releaseStatus.textContent='အသက်မဟာဘုတ် — အသက် �
 status.remove();
 el('pending').hidden=true;
 releaseStatus.textContent='အသက်မဟာဘုတ် — အသက် ၁ မှ ၁၀၈။ နေ့မဟာဘုတ် — နေ့ညခြောက်ပိုင်း။';
+
+const ageControls=document.createElement('div');
+ageControls.innerHTML=`<label>အင်္ဂလိပ် မွေးရက် / လ / ခုနှစ်<input type="date" id="ageDOB"></label><label>မွေးချိန် (မသိလျှင် မွန်းတည့်)<input type="time" step="1" id="ageClock" value="12:00:00"></label><button id="ageCurrent" type="button">ရောက်ဆဲအသက်</button><button id="ageFuture" type="button">နောက်နှစ်</button><p id="ageDates" aria-live="polite"></p>`;
+agePanel.insertBefore(ageControls,agePanel.querySelector('label'));
+function ageAnniversary(b,n){let y=b.getUTCFullYear()+n,m=b.getUTCMonth(),day=b.getUTCDate();let a=new Date(b);a.setUTCDate(1);a.setUTCFullYear(y,m,1);let end=new Date(a);end.setUTCMonth(m+1,0);a.setUTCDate(Math.min(day,end.getUTCDate()));return a;}
+function ageBirthValue(){let v=el('ageDOB').value,t=el('ageClock').value;return v&&t?new Date(v+'T'+t+'Z'):new Date(NaN);}
+function ageNow(){return new Date(Date.now()+6.5*3600000);}
+function ageRunning(b,now){let n=now.getUTCFullYear()-b.getUTCFullYear();if(now<ageAnniversary(b,n))n--;return n+1;}
+const ageRenderBase=ageRender;
+ageRender=function(){ageRenderBase();let b=ageBirthValue(),now=ageNow(),n=+el('ageYear').value;let out=el('ageDates');if(!Number.isFinite(+b)||b>now){out.textContent='မွေးရက်နှင့် မွေးချိန် မှန်ကန်စွာ ထည့်ပါ။';return;}let cur=ageRunning(b,now),fmt=x=>my(x.toISOString().slice(0,19).replace('T',' '));out.textContent='ရောက်ဆဲအသက် '+my(cur)+' နှစ် • ရွေးထားသောအသက် '+my(n)+' နှစ် | စချိန် '+fmt(ageAnniversary(b,n-1))+' | ဆုံးချိန် '+fmt(ageAnniversary(b,n))+' (မြန်မာစံတော်ချိန်၊ ဆုံးချိန်မပါဝင်)';};
+function ageSelectCurrent(next=0){let b=ageBirthValue(),now=ageNow();if(!Number.isFinite(+b)||b>now){ageRender();return;}let n=ageRunning(b,now)+next;if(n<1||n>108){el('ageDates').textContent='အသက် ၁ မှ ၁၀၈ အတွင်းသာ ကြည့်နိုင်သည်။';return;}el('ageYear').value=n;ageRender();}
+function ageBirthChanged(){let b=ageBirthValue();if(Number.isFinite(+b)){let jd=Math.round(Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate())/86400000+2440587.5),hour=b.getUTCHours()+b.getUTCMinutes()/60+b.getUTCSeconds()/3600,sr=sunrise(jd,21.9588,96.0891,6.5),j=jd-(hour<sr?1:0),d=mod(j+2);el('ageDay').value=d===4&&hour>=12?8:d;}ageSelectCurrent();}
+el('ageDOB').oninput=el('ageClock').oninput=ageBirthChanged;el('ageCurrent').onclick=()=>ageSelectCurrent();el('ageFuture').onclick=()=>ageSelectCurrent(1);
+const ageOpen=newButtons[0].onclick;newButtons[0].onclick=function(){ageOpen();if(!el('ageDOB').value){el('ageDOB').value=el('date').value;el('ageClock').value=el('time').value;ageBirthChanged();}};
+const ageNote=document.createElement('small');ageNote.textContent='မွေးချိန်နှင့် နှစ်ပတ်လည်ချိန်ကို မြန်မာစံတော်ချိန်ဖြင့် သတ်မှတ်သည်။ နေ့နံတွက်ရာတွင် မန္တလေးနေထွက်ချိန်ကို အသုံးပြုသည်။ ဖေဖော်ဝါရီ ၂၉ မွေးသူကို ရက်ထပ်မဟုတ်သောနှစ်တွင် ဖေဖော်ဝါရီ ၂၈ သတ်မှတ်သည်။';ageControls.append(ageNote);
 </script><style>button[aria-pressed="true"]{outline:2px solid #174d90;outline-offset:-2px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #174d90;outline-offset:2px}@media print{button,input[type=file]{display:none!important}body{background:white!important;color:black!important}}</style></html>
