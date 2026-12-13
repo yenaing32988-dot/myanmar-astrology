@@ -193,7 +193,7 @@ dayPanel.innerHTML=`<h2>နေ့မဟာဘုတ်</h2><p>နေ့ည သ�
 <label>ဒေသ<select id="dmCity">${el('periodCity').innerHTML}</select></label>
 <label>ရက်စွဲ<input id="dmDate" type="date"></label><label>အချိန်<input id="dmTime" type="time" step="1"></label>
 <label><input id="dmLive" type="checkbox" checked> ရောက်ဆဲအချိန် အလိုအလျောက်</label>
-<p id="dmResult" aria-live="polite"></p><div id="dmRows"></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="dmPrev">ရှေ့တစ်ရက်</button><button id="dmToday">ယနေ့</button><button id="dmNext">နောက်တစ်ရက်</button></div><p id="dmResult"></p><div id="dmRows"></div>
 <p>နေထွက်ချိန်တွင် နေ့သခင်ပြောင်းသည်။ နေထွက်ဝင်ချိန်သည် နက္ခတ္တဗေဒ ခန့်မှန်းချက်ဖြစ်သည်။ ကျန်ဂြိုဟ်ခြောက်လုံး၏ နေရာချနည်းကို မူရင်းပုံတွင် မဖော်ပြထားသဖြင့် မထည့်ထားပါ။</p>`;
 document.querySelector('main').insertBefore(dayPanel,release);
 function dmIntervals(rise,set,next){
@@ -212,20 +212,27 @@ function dmRun(){
  let base=+date;
  const pair=b=>solarPair(Math.round(b/86400000+2440587.5),lat,lon,off).map(h=>b+h*3600000);
  let [rise,set]=pair(base);
- if(now<rise){base-=86400000;[rise,set]=pair(base);}
+ if(el("dmLive").checked && now<rise){base-=86400000;[rise,set]=pair(base);el("dmDate").value=new Date(base).toISOString().slice(0,10);}
  const [next]=pair(base+86400000);
  const intervals=dmIntervals(rise,set,next);
  if(!intervals.length){el('dmResult').textContent='နေထွက်ဝင်ချိန် တွက်ချက်၍ မရပါ။';return;}
  const ruler=days[(new Date(base).getUTCDay()+1)%7];
  const fmt=t=>my(new Date(Math.round(t/1000)*1000).toISOString().slice(0,19).replace('T',' '));
  const active=intervals.find(x=>now>=x.start&&now<x.end);
- el('dmResult').textContent='နေ့သခင် — '+ruler+(active?' • ရောက်ဆဲအိမ် — '+active.house+' • ကျန် '+my(Math.ceil((active.end-now)/1000))+' စက္ကန့်':'');
- intervals.forEach(x=>{const e=document.createElement('div');e.className='cell'+(x===active?' active':'');e.style.cssText='margin:6px 0;padding:10px;'+(x===active?'background:#ffe58a;color:#173454;border:2px solid #a76b00;':'');e.textContent=(x.part<3?'နေ့':'ည')+' '+my(x.part%3+1)+' — '+x.house+' | '+fmt(x.start)+' → '+fmt(x.end);rows.append(e);});
+ const countdown=ms=>{let n=Math.max(0,Math.ceil(ms/1000));return my(String(Math.floor(n/3600)).padStart(2,'0'))+' နာရီ '+my(String(Math.floor(n/60)%60).padStart(2,'0'))+' မိနစ် '+my(String(n%60).padStart(2,'0'))+' စက္ကန့်';};
+ el('dmResult').textContent='နေ့သခင် — '+ruler+(active?' • '+(el('dmLive').checked?'ရောက်ဆဲ':'ရွေးချိန်')+'အိမ် — '+active.house+' • ကျန် '+countdown(active.end-now):' • ရွေးထားသောအချိန်သည် ဤနေ့၏ နေထွက်မှ နောက်နေ့နေထွက်အတွင်း မရှိပါ။');
+ intervals.forEach(x=>{const e=document.createElement('article');e.style.cssText='margin:12px 0;padding:10px;border:1px solid #9aacc2;border-radius:10px;'+(x===active?'background:#fff1b8;border:2px solid #a76b00;':'');
+ const h=document.createElement('h3');h.textContent=(x.part<3?'နေ့':'ည')+' '+my(x.part%3+1)+' — '+x.house;e.append(h);
+ const t=document.createElement('p');t.textContent='စချိန် '+fmt(x.start)+' | ဆုံးချိန် '+fmt(x.end);e.append(t);
+ const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;text-align:center';
+ [null,3,null,1,5,2,4,0,6].forEach(i=>{const cell=document.createElement('div');if(i!==null){cell.style.cssText='border:1px solid #a52a2a;background:white;color:#173454;padding:8px 2px;min-height:48px;overflow-wrap:anywhere;'+(names[i]===x.house?'background:#ffe58a;font-weight:bold;':'');cell.textContent=names[i];if(names[i]===x.house){const p=document.createElement('small');p.style.display='block';p.textContent=ruler;cell.append(p);}}grid.append(cell);});e.append(grid);rows.append(e);});
 }
 const dmOldTab=tab;tab=function(i){dayPanel.hidden=true;dmOldTab(i);};
 const dmAge=newButtons[0].onclick;newButtons[0].onclick=function(){dayPanel.hidden=true;dmAge();};
 newButtons[1].onclick=function(){newMode=1;el('existing').hidden=el('pending').hidden=el('newMahabote').hidden=true;dayPanel.hidden=false;buttons.forEach(b=>b.setAttribute('aria-selected','false'));newButtons.forEach((b,i)=>b.setAttribute('aria-selected',String(i===1)));dmRun();};
 ['dmDate','dmTime','dmCity','dmLive'].forEach(id=>el(id).addEventListener('change',()=>{if(id==='dmDate'||id==='dmTime')el('dmLive').checked=false;dmRun();}));
-setInterval(dmRun,1000);
+function dmMove(n){const d=validDate24(el('dmDate').value);if(!d)return;d.setUTCDate(d.getUTCDate()+n);el('dmLive').checked=false;el('dmDate').value=d.toISOString().slice(0,10);dmRun();}
+el('dmPrev').onclick=()=>dmMove(-1);el('dmNext').onclick=()=>dmMove(1);el('dmToday').onclick=()=>{el('dmLive').checked=true;dmRun();};
+setInterval(()=>{if(el('dmLive').checked)dmRun();},1000);
 releaseStatus.textContent='နေ့မဟာဘုတ် — ပေးထားသော နေ့ညခြောက်ပိုင်းနည်း။ အသက်မဟာဘုတ် စက်ဝန်းမှာ စမ်းသပ်ပုံစံဖြစ်သည်။ နာမက္ခရ၊ အဋ္ဌလဂ်၊ ကာရကနှင့် ပရိဝါရတွင် လက်ဖြည့်မှတ်တမ်းများ ပါဝင်သည်။';
 </script><style>button[aria-pressed="true"]{outline:2px solid #174d90;outline-offset:-2px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #174d90;outline-offset:2px}@media print{button,input[type=file]{display:none!important}body{background:white!important;color:black!important}}</style></html>
